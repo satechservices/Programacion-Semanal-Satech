@@ -330,6 +330,15 @@
     background:var(--holiday-dim);
   }
   .daychip.holiday .n{color:var(--holiday);}
+  .off-msg.review{
+    color:var(--text);
+    background:var(--amber-dim);
+    border-style:solid;
+    border-color:var(--amber);
+  }
+  .off-msg.review .off-label{color:var(--amber);}
+  .daychip.review{border-color:var(--amber); background:var(--amber-dim);}
+  .daychip.review .n{color:var(--amber);}
   .off-msg .off-label{
     display:block;
     font-family:'Oswald',sans-serif;
@@ -474,6 +483,7 @@
   table.full td.slot{font-family:'IBM Plex Mono',monospace; font-size:12px; white-space:nowrap;}
   table.full td.slot.pending{color:var(--pending);}
   table.full td.slot.holiday{color:var(--holiday); font-style:italic;}
+  table.full td.slot.review{color:var(--amber); font-style:italic;}
   table.full tr:nth-child(even) td:not(.client-cell){background:rgba(255,255,255,0.02);}
 
   .legend-wrap{padding:20px 18px 0;}
@@ -511,7 +521,7 @@
 
   <div class="eyebrow">Programación semanal</div>
   <h1>Bienvenido a la programación semanal de Satech Services</h1>
-  <div class="date-range">30 de noviembre al 5 de diciembre</div>
+  <div class="date-range">7 al 12 de diciembre</div>
 
   <div class="picker">
     <div class="picker-label">Selecciona tu nombre</div>
@@ -573,16 +583,25 @@
 
 <script>
 const DAYS = [
-  {key:'LUN30', label:'Lunes 30 nov', short:'LUN', num:'30'},
-  {key:'MAR01', label:'Martes 1 dic', short:'MAR', num:'1'},
-  {key:'MIE02', label:'Miércoles 2 dic', short:'MIÉ', num:'2'},
-  {key:'JUE03', label:'Jueves 3 dic', short:'JUE', num:'3'},
-  {key:'VIE04', label:'Viernes 4 dic', short:'VIE', num:'4'},
-  {key:'SAB05', label:'Sábado 5 dic', short:'SÁB', num:'5'}
+  {key:'LUN07', label:'Lunes 7 dic', short:'LUN', num:'7'},
+  {key:'MAR08', label:'Martes 8 dic', short:'MAR', num:'8'},
+  {key:'MIE09', label:'Miércoles 9 dic', short:'MIÉ', num:'9'},
+  {key:'JUE10', label:'Jueves 10 dic', short:'JUE', num:'10'},
+  {key:'VIE11', label:'Viernes 11 dic', short:'VIE', num:'11'},
+  {key:'SAB12', label:'Sábado 12 dic', short:'SÁB', num:'12'}
 ];
 
 // Días festivos / no laborables de la semana — se muestran así en vez de "sin actividad".
-const HOLIDAYS = {};
+const HOLIDAYS = {
+  'MAR08': 'Día festivo — no hay actividad programada.'
+};
+
+// Días cuya programación aún no está definida — se muestran como "en revisión".
+const REVIEW_DAYS = {
+  'JUE10': 'La programación de este día aún está en revisión.',
+  'VIE11': 'La programación de este día aún está en revisión.',
+  'SAB12': 'La programación de este día aún está en revisión.'
+};
 
 // Coordinadores: se mueven entre proyectos según necesidad y no siempre
 // tienen una tarea fija cada día — esto es normal, no es un error.
@@ -603,14 +622,15 @@ const TECHS = [
   {id:'GG', name:'Guillermo García'},
   {id:'DP', name:'Daniel Palau'},
   {id:'KA', name:'Kellin Angulo'},
-  {id:'TA', name:'Tatiana Angulo'}
+  {id:'TA', name:'Tatiana Angulo'},
+  {id:'SMO', name:'Sebastián Montoya'}
 ];
 
 // Agrupación para las convenciones (legend) al final de la vista de equipo.
 const ROLE_GROUPS = [
   {title:'Técnicos de mantenimiento', ids:['JF','GG','JC']},
   {title:'Técnicos de proyecto', ids:['SM','SP','FC','DP']},
-  {title:'Jardín Cúcuta', ids:['SR','AM']},
+  {title:'Jardín Cúcuta', ids:['SR','AM','SMO']},
   {title:'ISO', ids:['KA']},
   {title:'Oficina', ids:['TA']},
   {title:'Coordinadores', ids:['WD','AB','LG','JV']}
@@ -621,47 +641,35 @@ const CLIENT_COLOR = {
   'Jardín Plaza Cali':'var(--c-cali)',
   'Jardín Plaza Cúcuta':'var(--c-cucuta)',
   'Zonamérica (Celerity Fiber)':'var(--c-zonamerica)',
-  'Hoyos Tools CLH':'var(--c-hoyos)',
   'Plaza de Toros':'var(--c-toros)',
   'Cartón Colombia':'var(--c-carton)',
   'Ana Idrobo':'var(--c-anaidrobo)',
-  'Segurtronic - Cadena':'var(--c-segur)',
-  'SECOI A&amp;I SAS':'var(--c-secoi)',
+  'Hoyostools Centro':'var(--c-hoyos)',
   'Oficina Satech':'var(--c-interno)'
 };
 
 
 const ASSIGNMENTS = [
-  {py:'26235', client:'Jardín Plaza Cali', activity:'Mantenimiento sistema de seguridad electrónica, noviembre',
-    slots:{LUN30:{techs:['DP']}}},
-  {py:'26252', client:'Jardín Plaza Cali', activity:'Mantenimiento sistema de seguridad electrónica, diciembre',
-    slots:{MAR01:{techs:['DP', 'SM']}, MIE02:{techs:['DP']}, JUE03:{techs:['JC', 'DP']}, VIE04:{techs:['JC', 'DP']}, SAB05:{techs:['JC', 'DP']}}},
-  {py:'26251', client:'Jardín Plaza Cali', activity:'Suministro e instalación de cámaras, Bodega Norte',
-    slots:{LUN30:{techs:['SP', 'WD']}, MAR01:{techs:['SP', 'FC']}}},
-  {py:'26261', client:'Jardín Plaza Cali', activity:'Instalación de bandejas en pasillo',
-    slots:{MIE02:{techs:['FC', 'SM']}, JUE03:{techs:['FC', 'SM']}, VIE04:{techs:['FC', 'SM']}, SAB05:{techs:['FC', 'SM']}}},
   {py:'26262', client:'Jardín Plaza Cali', activity:'Implementación de cámaras faciales',
-    slots:{MIE02:{techs:['SP', 'WD']}, JUE03:{techs:['SP']}, VIE04:{techs:['SP', 'WD']}, SAB05:{techs:['SP', 'WD']}}},
-  {py:'26236', client:'Jardín Plaza Cúcuta', activity:'Mantenimiento sistema de seguridad electrónica, noviembre',
-    slots:{LUN30:{techs:['AM', 'SR']}}},
+    slots:{LUN07:{techs:['SP', 'WD', 'GG']}, MIE09:{techs:['SM', 'FC', 'WD']}}},
+  {py:'26263', client:'Jardín Plaza Cali', activity:'Proyecto nuevo (actividad por definir)',
+    slots:{MIE09:{techs:['SP']}}},
+  {py:'26252', client:'Jardín Plaza Cali', activity:'Mantenimiento sistema de seguridad electrónica, diciembre',
+    slots:{LUN07:{techs:['DP']}, MIE09:{techs:['DP']}}},
   {py:'26253', client:'Jardín Plaza Cúcuta', activity:'Mantenimiento sistema de seguridad electrónica, diciembre',
-    slots:{MAR01:{techs:['AM', 'SR']}, MIE02:{techs:['AM', 'SR']}, JUE03:{techs:['AM', 'SR']}, VIE04:{techs:['AM', 'SR']}, SAB05:{techs:['AM', 'SR']}}},
+    slots:{LUN07:{techs:['AM', 'SMO']}, MIE09:{techs:['AM', 'SMO']}}},
   {py:'26233', client:'Zonamérica (Celerity Fiber)', activity:'Desmonte e instalación de sistema CCTV, acceso, red de datos y video',
-    slots:{LUN30:{techs:['FC', 'SM', 'JC']}, MAR01:{techs:['JC']}}},
-  {py:'26259', client:'Hoyos Tools CLH', activity:'OS: Instalación de cámara mesa, Bodega CLH',
-    slots:{LUN30:{techs:['GG', 'JF']}}},
+    slots:{LUN07:{techs:['FC', 'JC']}}},
   {py:'26254', client:'Plaza de Toros', activity:'Instalación de cámaras perímetro',
-    slots:{MAR01:{techs:['GG', 'JF', 'KA']}, MIE02:{techs:['GG', 'JF']}}},
-  {py:'26260', client:'Cartón Colombia', activity:'Inspección diciembre Cartón Colombia',
-    slots:{JUE03:{techs:['GG', 'JF']}, VIE04:{techs:['GG', 'JF', 'KA']}, SAB05:{techs:['GG', 'JF', 'KA']}}},
+    slots:{LUN07:{techs:['SM', 'JF']}, MIE09:{techs:['JF', 'JV']}}},
   {py:'26256', client:'Ana Idrobo', activity:'Servicio de mejoras cuarto de comunicación',
-    slots:{MIE02:{techs:['JC']}}},
-  {py:'26258', client:'Segurtronic - Cadena', activity:'OS: Revisión sistema de control de acceso, Cadena',
-    slots:{JUE03:{techs:['JV', 'WD']}}},
-  {py:'26257', client:'SECOI A&amp;I SAS', activity:'Servicio: Revisión sistema de incendio, Unidad Jamundí',
-    slots:{MAR01:{techs:['WD']}}},
-  {py:'', client:'Oficina Satech', activity:'Actividades administrativas SST',
-    slots:{LUN30:{techs:['KA']}, MIE02:{techs:['KA']}, JUE03:{techs:['KA']}}}
+    slots:{MIE09:{techs:['JC']}}},
+  {py:'26260', client:'Cartón Colombia', activity:'Inspección diciembre Cartón Colombia',
+    slots:{MIE09:{techs:['GG']}}},
+  {py:'', client:'Hoyostools Centro', activity:'Actividad programada',
+    slots:{LUN07:{techs:['JV']}}},
+  {py:'', client:'Oficina Satech', activity:'Actividades de oficina',
+    slots:{LUN07:{techs:['TA']}, MIE09:{techs:['TA']}}}
 ];
 
 const EXTRA_NOTES = {};
@@ -671,6 +679,8 @@ const EXTRA_NOTES = {};
 const OFF_DAYS = {};
 
 const GENERAL_NOTES = [
+  'Martes 8 de diciembre es día festivo — no hay actividades.',
+  'Solo hay programación para el lunes 7 y el miércoles 9. La programación de jueves a sábado (10 al 12) aún está en revisión.',
   'Wilber Duque, Alex Bernal, Jorge Villota y Luis García son coordinadores: se mueven entre proyectos según necesidad, por eso no siempre tienen una tarea fija todos los días.'
 ];
 
@@ -734,7 +744,7 @@ function buildPersonal(techId){
 
   let stripHtml = '<div class="daystrip">';
   DAYS.forEach(d=>{
-    stripHtml += `<div class="daychip ${HOLIDAYS[d.key] ? 'holiday' : (activeDays[d.key] ? 'on':'off-day')}"><div class="d">${d.short}</div><div class="n">${d.num}</div></div>`;
+    stripHtml += `<div class="daychip ${HOLIDAYS[d.key] ? 'holiday' : (REVIEW_DAYS[d.key] ? 'review' : (activeDays[d.key] ? 'on':'off-day'))}"><div class="d">${d.short}</div><div class="n">${d.num}</div></div>`;
   });
   stripHtml += '</div>';
 
@@ -745,6 +755,8 @@ function buildPersonal(techId){
     body += `<div class="day-block"><div class="day-heading">${d.label}</div>`;
     if(HOLIDAYS[d.key]){
       body += `<div class="off-msg holiday"><span class="off-label">Festivo</span>${HOLIDAYS[d.key]}</div>`;
+    } else if(REVIEW_DAYS[d.key]){
+      body += `<div class="off-msg review"><span class="off-label">En revisión</span>${REVIEW_DAYS[d.key]}</div>`;
     } else if(dayAssignments.length === 0){
       const offReason = OFF_DAYS[techId] && OFF_DAYS[techId][d.key];
       if(offReason){
@@ -812,6 +824,7 @@ function buildFull(){
     tbody += `<td>${a.activity}</td>`;
     DAYS.forEach(d=>{
       if(HOLIDAYS[d.key]){ tbody += `<td class="slot holiday">Festivo</td>`; return; }
+      if(REVIEW_DAYS[d.key]){ tbody += `<td class="slot review">En revisión</td>`; return; }
       const slot = a.slots[d.key];
       if(!slot){ tbody += `<td class="slot">—</td>`; }
       else {
